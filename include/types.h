@@ -6,6 +6,6 @@
 typedef void U0;
 typedef char U1;
 typedef uint32_t U32;
-typedef int UINT;
+typedef int INT;
 
 #endif

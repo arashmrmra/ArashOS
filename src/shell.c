@@ -1,11 +1,16 @@
 #include <stdio.h>
-#include "../include/banner.h"
-#include "../include/types.h"
 
-U0 shell_init(U0) {
+#include "shell.h"
+#include "banner.h"
+
+void shell_run(void)
+{
+    char input[100];
+
     banner();
-    U1 input[100];
-    while (1) {
+
+    while (1)
+    {
         printf("; ");
 
         if (fgets(input, sizeof(input), stdin) == NULL)

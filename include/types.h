@@ -3,9 +3,6 @@
 
 #include <stdint.h>
 
-typedef void U0;
-typedef char U1;
 typedef uint32_t U32;
-typedef int INT;
 
 #endif

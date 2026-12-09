@@ -1,8 +1,8 @@
 #include "shell.h"
-#include "types.h"
 
+int main(void)
+{
+    shell_run();
 
-INT main(U0) {
-    shell_init();
     return 0;
 }

@@ -3,6 +3,6 @@
 
 #include "types.h"
 
-U0 banner(U0);
+void banner(void);
 
 #endif

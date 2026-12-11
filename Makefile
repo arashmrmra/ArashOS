@@ -3,7 +3,7 @@ CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -Wpedantic -O2
 CPPFLAGS = -Iinclude
 
-SRC = src/main.c src/banner.c src/shell.c
+SRC = src/main.c src/banner.c src/shell.c src/command.c
 OBJ = $(SRC:src/%.c=build/%.o)
 
 TARGET = arashos

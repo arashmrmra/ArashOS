@@ -2,8 +2,8 @@
 #define ARASHOS_VERSION_H
 
 #define ARASHOS_VERSION_MAJOR 0
-#define ARASHOS_VERSION_MINOR 1
+#define ARASHOS_VERSION_MINOR 2
 #define ARASHOS_VERSION_PATCH 0
-#define ARASHOS_VERSION "v0.1.0-alpha.1"
+#define ARASHOS_VERSION "v0.2.0-alpha.1"
 
 #endif

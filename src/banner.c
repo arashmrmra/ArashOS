@@ -1,5 +1,5 @@
-#include "../include/banner.h"
-#include "../include/version.h"
+#include "banner.h"
+#include "version.h"
 #include <stdio.h>
 
 void banner(void) {

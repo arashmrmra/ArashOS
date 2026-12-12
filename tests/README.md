@@ -16,6 +16,10 @@ end-to-end script against the real binary. `make test` exits
 non-zero if any test fails. `make clean` removes the test binaries
 too (they live in `build/`).
 
+Per-scenario timeout for forked C tests and the integration script:
+5 s by default, override with `make test TEST_TIMEOUT=<seconds>`
+(0 disables; see `test_support.h`).
+
 Run a single suite manually, e.g.:
 
 ```sh
@@ -32,9 +36,9 @@ sh tests/integration_test.sh ./arashos
 | `test_support.h` | Stdout capture and fork-based scripted-stdin runners for `platform_read_line` / `shell_run`. |
 | `test_command.c` | `command_execute`: invalid args, unknown/case-sensitive names, `help`, `version`, `echo`, `exit`. |
 | `test_platform.c` | Linux platform layer: `platform_write`, `platform_read_line` (EOF, capacity boundaries, over-long consumption), invalid arguments. |
-| `test_shell.c` | `shell_run` end-to-end in a forked child: banner/prompt, splitting, empty lines, unknown commands, EOF, `exit`, over-long input. |
+| `test_shell.c` | `shell_run` end-to-end in a forked child: banner/prompt, splitting, empty lines, unknown commands, EOF, `exit`, over-long input, MAX_ARGS boundary. |
 | `test_core.c` | `banner` exact output, `version.h` macros, `types.h` (`U32`), status-code values, include guards. |
-| `integration_test.sh` | The built `./arashos` binary (includes `main.c`), guarded by `timeout(1)`. |
+| `integration_test.sh` | The built `./arashos` binary (includes `main.c`), guarded by `timeout(1)`; MAX_ARGS (16) boundary cases. |
 
 ## Adding a test
 

@@ -84,6 +84,87 @@ static void test_exit_ignores_following_input(void)
     EXPECT_NOT_CONTAINS(out, "never\n");
 }
 
+/*
+ * MAX_ARGS boundary (src/shell.c: MAX_ARGS == 16, including argv[0]).
+ *
+ * Current, documented behaviour, verified against shell.c:
+ * tokenisation stops at MAX_ARGS tokens; any further tokens on the
+ * line are silently ignored (not an error, no Unknown-command) and
+ * the command runs with the first 16 tokens.  There is no overflow:
+ * argv has exactly MAX_ARGS slots and the loop guards on argc.
+ *
+ * Consequences asserted below, using `echo` (which prints argv[1..]):
+ *  - 16 tokens total ("echo" + 15 words): every word is printed.
+ *  - 17 tokens total ("echo" + 16 words): the 16th word is dropped,
+ *    the first 15 are printed, and the shell stays alive afterwards.
+ *  - 40 tokens total: truncated the same way (first 15 words only).
+ */
+#define TEST_MAX_ARGS 16
+
+static void build_echo_line(char *dst, size_t dst_cap, int word_count)
+{
+    size_t pos = 0;
+    int i;
+
+    pos += (size_t)snprintf(dst + pos, dst_cap - pos, "echo");
+    for (i = 1; i <= word_count; i++)
+        pos += (size_t)snprintf(dst + pos, dst_cap - pos, " w%d", i);
+    pos += (size_t)snprintf(dst + pos, dst_cap - pos, "\necho alive\nexit\n");
+    (void)pos;
+}
+
+static void test_max_args_exact(void)
+{
+    /* "echo" + 15 words == MAX_ARGS tokens: nothing is dropped. */
+    char input[512];
+    char expected[256];
+    size_t pos = 0;
+    int i;
+
+    build_echo_line(input, sizeof(input), TEST_MAX_ARGS - 1);
+    run_input(input);
+
+    pos += (size_t)snprintf(expected + pos, sizeof(expected) - pos, "w1");
+    for (i = 2; i <= TEST_MAX_ARGS - 1; i++)
+        pos += (size_t)snprintf(expected + pos, sizeof(expected) - pos,
+                                " w%d", i);
+    pos += (size_t)snprintf(expected + pos, sizeof(expected) - pos, "\n");
+    (void)pos;
+    EXPECT_CONTAINS(out, expected);
+    EXPECT_CONTAINS(out, "alive\n");
+}
+
+static void test_max_args_exceeded_truncates(void)
+{
+    /* "echo" + 16 words == MAX_ARGS+1 tokens: argv[15] is the last
+       word kept (w15); w16 is silently dropped. */
+    char input[512];
+
+    build_echo_line(input, sizeof(input), TEST_MAX_ARGS);
+    run_input(input);
+
+    EXPECT_CONTAINS(out, "w15\n");
+    EXPECT_NOT_CONTAINS(out, "w16");
+    EXPECT_CONTAINS(out, "alive\n");
+    EXPECT_NOT_CONTAINS(out, "Unknown command");
+}
+
+static void test_max_args_far_exceeded(void)
+{
+    /* Well past the limit: still truncated at MAX_ARGS, no crash,
+       no overflow, and the shell keeps accepting commands. */
+    char input[1024];
+
+    build_echo_line(input, sizeof(input), 40);
+    run_input(input);
+
+    EXPECT_CONTAINS(out, "w15\n");
+    EXPECT_NOT_CONTAINS(out, "w16");
+    EXPECT_NOT_CONTAINS(out, "w40");
+    EXPECT_CONTAINS(out, "alive\n");
+    EXPECT_NOT_CONTAINS(out, "Unknown command");
+}
+
 static void test_input_too_long(void)
 {
     static char input[1024];
@@ -116,6 +197,9 @@ int main(void)
     RUN_TEST(test_whitespace_splitting);
     RUN_TEST(test_eof_terminates_shell);
     RUN_TEST(test_exit_ignores_following_input);
+    RUN_TEST(test_max_args_exact);
+    RUN_TEST(test_max_args_exceeded_truncates);
+    RUN_TEST(test_max_args_far_exceeded);
     RUN_TEST(test_input_too_long);
     return tf_summary("test_shell");
 }

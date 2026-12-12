@@ -3,13 +3,25 @@
 # Usage: sh tests/integration_test.sh [path-to-arashos]
 # Every case runs under timeout(1) so a hung shell fails the test
 # instead of hanging `make test`.
+# Timeout (seconds): $ARASHOS_TEST_TIMEOUT if set (0 = off; invalid
+# values fall back to 5), otherwise 5.  `make test TEST_TIMEOUT=<n>`
+# forwards it.  When timeout(1) is absent there is no protection and
+# a warning is printed instead of silently running unbounded.
 
 set -u
 
 BIN=${1:-./arashos}
 failures=0
-TIMEOUT=5
-command -v timeout >/dev/null 2>&1 || TIMEOUT=0
+TIMEOUT=${ARASHOS_TEST_TIMEOUT:-5}
+case $TIMEOUT in
+''|*[!0-9]*) TIMEOUT=5 ;;
+esac
+if ! command -v timeout >/dev/null 2>&1; then
+    if [ "$TIMEOUT" -gt 0 ]; then
+        echo "WARN: timeout(1) not found; integration tests run without a timeout"
+    fi
+    TIMEOUT=0
+fi
 
 run() {
     # run <input> -> stdout on fd 1; exit status is the binary's
@@ -52,7 +64,10 @@ check_not_contains() {
     forbidden=$3
     out=$(run "$input")
     status=$?
-    if [ $status -ne 0 ]; then
+    if [ $status -eq 124 ]; then
+        echo "FAIL $name: binary timed out"
+        failures=$((failures + 1))
+    elif [ $status -ne 0 ]; then
         echo "FAIL $name: exit status $status (expected 0)"
         failures=$((failures + 1))
     else
@@ -101,6 +116,24 @@ check_contains "input-too-long-survives" "$long_line
 echo survived
 exit
 " 'survived'
+
+# MAX_ARGS boundary (src/shell.c: 16 tokens incl. argv[0]).
+# Exactly 16 tokens ("echo" + 15 words): all words printed.
+# 40 tokens: excess silently dropped, shell survives (see test_shell.c).
+words16=""
+i=1; while [ $i -le 15 ]; do words16="${words16}w$i "; i=$((i + 1)); done
+check_contains "max-args-exact" "echo $words16
+exit
+" 'w15'
+words40=""
+i=1; while [ $i -le 39 ]; do words40="${words40}w$i "; i=$((i + 1)); done
+check_not_contains "max-args-truncates" "echo $words40
+exit
+" 'w16'
+check_contains "max-args-truncates-survives" "echo $words40
+echo alive
+exit
+" 'alive'
 
 if [ "$failures" -ne 0 ]; then
     echo "integration_test: $failures failure(s)"

@@ -27,6 +27,14 @@ static void tf_run(const char *name, TfTestFn fn)
 {
     int failures_before = tf_failures;
 
+    if (fn == NULL) {
+        tf_checks++;
+        tf_failures++;
+        fprintf(stderr, "  FAIL %s: NULL test function\n", name);
+        printf("FAIL %s\n", name);
+        return;
+    }
+
     tf_current_test = name;
     fn();
     printf("%s %s\n", (tf_failures == failures_before) ? "PASS" : "FAIL", name);
@@ -92,13 +100,13 @@ static void tf_run(const char *name, TfTestFn fn)
         const char *tf_h_ = (haystack);                                     \
         const char *tf_n_ = (needle);                                       \
         tf_checks++;                                                        \
-        if (tf_h_ == NULL || strstr(tf_h_, tf_n_) == NULL) {                \
+        if (tf_h_ == NULL || tf_n_ == NULL || strstr(tf_h_, tf_n_) == NULL) { \
             tf_failures++;                                                  \
             fprintf(stderr,                                                 \
                     "  FAIL %s [%s:%d]: output does not contain \"%s\"\n"   \
                     "  --- output ---\n%s\n  --- end ---\n",                \
-                    tf_current_test, __FILE__, __LINE__, tf_n_,             \
-                    tf_h_ ? tf_h_ : "(null)");                              \
+                    tf_current_test, __FILE__, __LINE__,                    \
+                    tf_n_ ? tf_n_ : "(null)", tf_h_ ? tf_h_ : "(null)");    \
         }                                                                   \
     } while (0)
 
@@ -107,13 +115,13 @@ static void tf_run(const char *name, TfTestFn fn)
         const char *tf_h_ = (haystack);                                     \
         const char *tf_n_ = (needle);                                       \
         tf_checks++;                                                        \
-        if (tf_h_ != NULL && strstr(tf_h_, tf_n_) != NULL) {                \
+        if (tf_h_ == NULL || tf_n_ == NULL || strstr(tf_h_, tf_n_) != NULL) { \
             tf_failures++;                                                  \
             fprintf(stderr,                                                 \
                     "  FAIL %s [%s:%d]: output unexpectedly contains \"%s\"\n" \
                     "  --- output ---\n%s\n  --- end ---\n",                \
-                    tf_current_test, __FILE__, __LINE__, tf_n_,             \
-                    tf_h_ ? tf_h_ : "(null)");                              \
+                    tf_current_test, __FILE__, __LINE__,                    \
+                    tf_n_ ? tf_n_ : "(null)", tf_h_ ? tf_h_ : "(null)");    \
         }                                                                   \
     } while (0)
 

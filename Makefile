@@ -14,6 +14,15 @@ SRC = \
 OBJ = $(patsubst src/%.c,build/%.o,$(SRC))
 DEP = $(OBJ:.o=.d)
 
+# Optional per-scenario timeout in seconds for `make test`:
+#   make test TEST_TIMEOUT=10   (10s; empty = default 5s, 0 = off)
+# Forwarded to the C forked-child runners (ARASHOS_TEST_TIMEOUT,
+# see tests/test_support.h) and to tests/integration_test.sh.
+TEST_TIMEOUT ?=
+ifneq ($(TEST_TIMEOUT),)
+export ARASHOS_TEST_TIMEOUT := $(TEST_TIMEOUT)
+endif
+
 TARGET = arashos
 
 # Tests: one binary per tests/test_*.c, linked against all objects
@@ -25,6 +34,10 @@ TEST_SRC = \
     tests/test_core.c
 
 TEST_BIN = $(patsubst tests/%.c,build/tests/%,$(TEST_SRC))
+
+# -MMD -MP (in CFLAGS) writes build/tests/<name>.d next to each test
+# binary on every compile, alongside the production .d files in DEP.
+TEST_DEP = $(patsubst tests/%.c,build/tests/%.d,$(TEST_SRC))
 
 # Sources the test binaries link against (everything except main.c).
 LIB_OBJ = $(filter-out build/main.o,$(OBJ))
@@ -59,6 +72,10 @@ test: $(TARGET) $(TEST_BIN)
 	fi; \
 	echo "ALL TESTS PASSED"
 
--include $(DEP)
+# Include generated dependencies for both production and test objects
+# so edits to any header (include/*.h, tests/test_framework.h,
+# tests/test_support.h) rebuild exactly what depends on it.  -MP emits
+# phony targets for headers, so deleting one cannot break the build.
+-include $(DEP) $(TEST_DEP)
 
 .PHONY: all clean test

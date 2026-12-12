@@ -1,9 +1,9 @@
 
-#include <stdio.h>
 #include <string.h>
 
 #include "command.h"
 #include "version.h"
+#include "platform.h"
 
 /* Command functions */
 static int cmd_help(int argc, char **argv);
@@ -27,11 +27,13 @@ static int cmd_help(int argc, char **argv)
     (void)argc;
     (void)argv;
 
-    printf("Available commands:\n");
+    platform_write("Available commands:\n");
 
     for (size_t i = 0; i < COMMAND_COUNT; i++)
     {
-        printf("  %s\n", commands[i].name);
+        platform_write("  ");
+        platform_write(commands[i].name);
+        platform_write("\n");
     }
 
     return COMMAND_OK;
@@ -43,7 +45,7 @@ static int cmd_version(int argc, char **argv)
     (void)argc;
     (void)argv;
 
-    printf("ArashOS %s\n", ARASHOS_VERSION);
+    platform_write("ArashOS " ARASHOS_VERSION "\n");
 
     return COMMAND_OK;
 }
@@ -53,13 +55,13 @@ static int cmd_echo(int argc, char **argv)
 {
     for (int i = 1; i < argc; i++)
     {
-        printf("%s", argv[i]);
+        platform_write(argv[i]);
 
         if (i < argc - 1)
-            printf(" ");
+            platform_write(" ");
     }
 
-    printf("\n");
+    platform_write("\n");
 
     return COMMAND_OK;
 }

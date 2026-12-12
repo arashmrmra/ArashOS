@@ -1,9 +1,11 @@
+
 #include "banner.h"
 #include "version.h"
-#include <stdio.h>
+#include "platform.h"
 
-void banner(void) {
-    printf("This is ArashOS\n");
-    printf("ArashOS %s\n", ARASHOS_VERSION);
-    printf("\n");
+void banner(void)
+{
+    platform_write("This is ArashOS\n");
+    platform_write("ArashOS " ARASHOS_VERSION "\n");
+    platform_write("\n");
 }
